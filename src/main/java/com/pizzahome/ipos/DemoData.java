@@ -1,24 +1,111 @@
 package com.pizzahome.ipos;
+
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.*;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
 @Configuration
 class DemoData {
- @Bean CommandLineRunner seed(Categories c,Products p,Tables t,StaffAccounts a,PasswordEncoder e){return args->{
-  if(p.count()<=4){
-   Category pizza=c.findByName("Pizza").orElseGet(()->c.save(new Category("Pizza")));
-   Category drinks=c.findByName("Drinks").orElseGet(()->c.save(new Category("Drinks")));
-   Category sides=c.findByName("Sides").orElseGet(()->c.save(new Category("Sides")));
-   var names=p.findAll().stream().map(Product::getName).collect(java.util.stream.Collectors.toSet());
-   String[] pizzas={"Margherita M","Pepperoni L","Seafood L","Hawaiian M","Four Cheese M","BBQ Chicken M","Vegetarian M","Beef M","Mushroom M","Sausage M","Spicy Salami L","Truffle M","Pesto Chicken L","Tuna L","Bacon L","Garlic Chicken L","Supreme L","Spinach Feta M","Burrata L","Meat Lovers L"};
-   int[] prices={159000,189000,229000,149000,169000,179000,139000,199000,129000,159000,209000,249000,219000,189000,199000,209000,239000,149000,259000,269000};
-   for(int i=0;i<pizzas.length;i++) if(names.add(pizzas[i]))p.save(new Product(pizzas[i],pizza,BigDecimal.valueOf(prices[i])));
-   String[] extras={"Coca Cola","Sprite","Orange Juice","Lemon Tea","Mineral Water","Garlic Bread","French Fries","Chicken Wings","Caesar Salad","Mozzarella Sticks"};
-   int[] extraPrices={25000,25000,45000,35000,15000,59000,49000,89000,79000,69000};
-   for(int i=0;i<extras.length;i++)if(names.add(extras[i]))p.save(new Product(extras[i],i<5?drinks:sides,BigDecimal.valueOf(extraPrices[i])));
-  }
-  if(t.count()==0)for(int i=1;i<=8;i++)t.save(new DiningTable("Table "+i));
-  for(String role:new String[]{"ADMIN","MANAGER","CASHIER","WAITER","KITCHEN"})if(a.findByUsername(role.toLowerCase()).isEmpty())a.save(new Staff(role.toLowerCase(),e.encode("Demo123!"),role));
- };}
+
+    private static final int TABLE_COUNT = 8;
+    private static final String DEMO_PASSWORD = "Demo123!";
+    private static final List<String> ROLES =
+            List.of("ADMIN", "MANAGER", "CASHIER", "WAITER", "KITCHEN");
+
+    @Bean
+    CommandLineRunner seed(Categories categories, Products products, Tables tables,
+                           StaffAccounts accounts, PasswordEncoder encoder) {
+        return args -> {
+            seedMenu(categories, products);
+            seedTables(tables);
+            seedAccounts(accounts, encoder);
+        };
+    }
+
+    private void seedMenu(Categories categories, Products products) {
+        if (products.count() > 4) {
+            return;
+        }
+
+        Category pizza = findOrCreateCategory(categories, "Pizza");
+        Category drinks = findOrCreateCategory(categories, "Drinks");
+        Category sides = findOrCreateCategory(categories, "Sides");
+
+        Set<String> existingNames = products.findAll().stream()
+                .map(Product::getName)
+                .collect(Collectors.toSet());
+
+        List<Product> menu = List.of(
+                product("Margherita M", pizza, 159_000),
+                product("Pepperoni L", pizza, 189_000),
+                product("Seafood L", pizza, 229_000),
+                product("Hawaiian M", pizza, 149_000),
+                product("Four Cheese M", pizza, 169_000),
+                product("BBQ Chicken M", pizza, 179_000),
+                product("Vegetarian M", pizza, 139_000),
+                product("Beef M", pizza, 199_000),
+                product("Mushroom M", pizza, 129_000),
+                product("Sausage M", pizza, 159_000),
+                product("Spicy Salami L", pizza, 209_000),
+                product("Truffle M", pizza, 249_000),
+                product("Pesto Chicken L", pizza, 219_000),
+                product("Tuna L", pizza, 189_000),
+                product("Bacon L", pizza, 199_000),
+                product("Garlic Chicken L", pizza, 209_000),
+                product("Supreme L", pizza, 239_000),
+                product("Spinach Feta M", pizza, 149_000),
+                product("Burrata L", pizza, 259_000),
+                product("Meat Lovers L", pizza, 269_000),
+                product("Coca Cola", drinks, 25_000),
+                product("Sprite", drinks, 25_000),
+                product("Orange Juice", drinks, 45_000),
+                product("Lemon Tea", drinks, 35_000),
+                product("Mineral Water", drinks, 15_000),
+                product("Garlic Bread", sides, 59_000),
+                product("French Fries", sides, 49_000),
+                product("Chicken Wings", sides, 89_000),
+                product("Caesar Salad", sides, 79_000),
+                product("Mozzarella Sticks", sides, 69_000));
+
+        for (Product item : menu) {
+            if (existingNames.add(item.getName())) {
+                products.save(item);
+            }
+        }
+    }
+
+    private Category findOrCreateCategory(Categories categories, String name) {
+        return categories.findByName(name)
+                .orElseGet(() -> categories.save(new Category(name)));
+    }
+
+    private Product product(String name, Category category, long price) {
+        return new Product(name, category, BigDecimal.valueOf(price));
+    }
+
+    private void seedTables(Tables tables) {
+        if (tables.count() != 0) {
+            return;
+        }
+
+        for (int number = 1; number <= TABLE_COUNT; number++) {
+            tables.save(new DiningTable("Table " + number));
+        }
+    }
+
+    private void seedAccounts(StaffAccounts accounts, PasswordEncoder encoder) {
+        for (String role : ROLES) {
+            String username = role.toLowerCase(Locale.ROOT);
+            if (accounts.findByUsername(username).isEmpty()) {
+                accounts.save(new Staff(username, encoder.encode(DEMO_PASSWORD), role));
+            }
+        }
+    }
 }
