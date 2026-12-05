@@ -15,8 +15,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.jdbc.core.JdbcTemplate;
 @Controller
 class WebController {
- private final Categories categories; private final Products products; private final Tables tables; private final Orders orders; private final Items items; private final StaffAccounts staff; private final OrderService service; private final PasswordEncoder encoder; private final JdbcTemplate jdbc;
- WebController(Categories c,Products p,Tables t,Orders o,Items i,StaffAccounts s,OrderService v,PasswordEncoder e,JdbcTemplate j){categories=c;products=p;tables=t;orders=o;items=i;staff=s;service=v;encoder=e;jdbc=j;}
+ private final Categories categories; private final Products products; private final Tables tables; private final Orders orders; private final Items items; private final StaffAccounts staff; private final OrderService service; private final PasswordEncoder encoder; private final JdbcTemplate jdbc; private final CatalogService catalog;
+ WebController(Categories c,Products p,Tables t,Orders o,Items i,StaffAccounts s,OrderService v,PasswordEncoder e,JdbcTemplate j,CatalogService catalog){categories=c;products=p;tables=t;orders=o;items=i;staff=s;service=v;encoder=e;jdbc=j;this.catalog=catalog;}
  @GetMapping("/login") String login(){return "login";}
  @GetMapping("/") String home(){return "home";}
  @GetMapping("/pos") String pos(Model m){m.addAttribute("tables",tables.findAll(Sort.by("id")));m.addAttribute("orders",orders.findAllByOrderByCreatedAtDesc());return "pos";}
@@ -36,8 +36,15 @@ class WebController {
  @PostMapping("/kitchen/{id}/start") String start(@PathVariable Long id){service.advance(id,Stage.PREPARING);return "redirect:/kitchen";}
  @PostMapping("/kitchen/{id}/ready") String ready(@PathVariable Long id){service.advance(id,Stage.READY);return "redirect:/kitchen";}
  record ProductForm(@NotBlank @Size(max=120) String name,@NotNull Long categoryId,@NotNull @DecimalMin("1") @Digits(integer=12,fraction=0) BigDecimal price){}
- @GetMapping("/menu") String menu(@RequestParam(defaultValue="") String q,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="name") String sort,Model m){
-  m.addAttribute("products",products.findByNameContainingIgnoreCase(q,PageRequest.of(Math.max(0,page),10,Sort.by(sort.equals("price")?"price":"name"))));m.addAttribute("categories",categories.findAll());m.addAttribute("q",q);m.addAttribute("sort",sort);return "menu";}
+ @GetMapping("/menu") String menu(@RequestParam(defaultValue="") String q,@RequestParam(required=false) Long categoryId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="5") int size,@RequestParam(defaultValue="name") String sort,Model m){
+  var result=catalog.search(q,categoryId,page,size,sort);
+  m.addAttribute("products",result);m.addAttribute("categories",categories.findAll());
+  m.addAttribute("q",q);m.addAttribute("categoryId",categoryId);m.addAttribute("sort",sort);m.addAttribute("size",size);
+  return "menu";
+ }
+ @ExceptionHandler(CatalogQueryException.class)
+ @ResponseStatus(org.springframework.http.HttpStatus.BAD_REQUEST)
+ String invalidCatalog(CatalogQueryException e,Model m){m.addAttribute("message",e.getMessage());return "problem";}
  @PostMapping("/menu/category") String category(@RequestParam String name){if(name.isBlank()||name.length()>80||categories.findByName(name.trim()).isPresent())throw new IllegalArgumentException("Invalid or duplicate category");categories.save(new Category(name.trim()));return "redirect:/menu";}
  @PostMapping("/menu/product") String product(@RequestParam(required=false) Long id,@Valid @ModelAttribute ProductForm form,BindingResult errors){
   if(errors.hasErrors())throw new IllegalArgumentException("Invalid product name, category or price");
