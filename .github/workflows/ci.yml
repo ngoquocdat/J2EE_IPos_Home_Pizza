@@ -43,6 +43,22 @@ jobs:
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; cat mysql.log' EXIT
           python3 scripts/smoke.py http://127.0.0.1:18081
+      - name: Install browser for actual seminar recording
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Record browser demo
+        shell: bash
+        run: |
+          java -jar target/ipos-1.0.0.jar --server.address=127.0.0.1 --server.port=18082 --spring.datasource.url="jdbc:h2:file:$RUNNER_TEMP/ipos-record;MODE=MySQL" > record.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat record.log' EXIT
+          python3 scripts/record_demo.py http://127.0.0.1:18082
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seminar-browser-recording
+          path: demo-recording/
       - name: Package offline demo
         run: |
           mkdir -p demo
@@ -60,3 +76,4 @@ jobs:
             target/surefire-reports/
             h2.log
             mysql.log
+            record.log
