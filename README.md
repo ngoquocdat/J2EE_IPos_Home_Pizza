@@ -2,6 +2,9 @@
 
 Java 21, Spring Boot 3.5, Thymeleaf, Spring Security, Spring Data JPA, JdbcTemplate and MySQL. Single restaurant, simulated menu and local-only demo credentials.
 
+## Offline presentation (recommended fallback)
+Open [Java CI runs](https://github.com/ngoquocdat/J2EE_IPos_Home_Pizza/actions), choose a successful run containing the H2 and MySQL smoke checks and download the `pizza-home-demo` artifact. Extract all files. Install Java 21, then double-click `start-demo.bat` on Windows or run `sh start-demo.sh` on Linux/macOS. Open http://localhost:8080. No Maven, Docker or Internet is required after download. See [Vietnamese demo script](docs/DEMO.md).
+
 ## Local start
 Install Java 21 and Maven 3.9+, then:
 ```sh
@@ -35,4 +38,4 @@ Package-level MVC: controller validates HTTP input, service enforces order trans
 Tests: unit assertions for price snapshot and initial state; Spring integration tests for workflow, rejection, cart, table release, authorization, CSRF and template rendering. Run mvn clean verify. GitHub Actions configuration builds and tests automatically if enabled. Test results must be verified before claiming readiness.
 
 ## Scope and limitations
-No inventory, online ordering, gateway integration, multi-branch or AI. Pizza sizes are represented as separate menu items; separate topping configuration, discounts, individual kitchen item states, table transfers and full category CRUD are not implemented in this baseline. Kitchen refresh is manual. Receipts are internal demo receipts, not fiscal invoices. Schema is managed by Hibernate update for local demo, not production migrations. No browser E2E or MySQL integration test has been executed in the authoring environment.
+No inventory, online ordering, gateway integration, multi-branch or AI. Pizza sizes are represented as separate menu items; separate topping configuration, discounts, individual kitchen item states, table transfers and full category CRUD are not implemented in this baseline. Kitchen refresh is manual. Receipts are internal demo receipts, not fiscal invoices. Schema is managed by Hibernate update for local demo, not production migrations. CI is configured to verify the packaged JAR against H2 and MySQL using real HTTP requests and five demo accounts. Check the latest successful run for evidence. This is not a browser automation suite.
