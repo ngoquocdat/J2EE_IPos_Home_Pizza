@@ -14,10 +14,11 @@ services:
       retries: 30
   app:
     build: .
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]
     environment:
       SPRING_PROFILES_ACTIVE: mysql
-      DB_URL: jdbc:mysql://db:3306/ipos
+      DB_URL: jdbc:mysql://db:3306/ipos?allowPublicKeyRetrieval=true&useSSL=false
+      TZ: Asia/Ho_Chi_Minh
     depends_on:
       db:
         condition: service_healthy
