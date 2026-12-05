@@ -213,6 +213,7 @@ Xem [kịch bản demo](docs/DEMO.md) và [hướng dẫn chi tiết](docs/LOCAL
 ```bash
 mvn clean verify
 mvn "-Dtest=CatalogTest" test
+mvn checkstyle:check
 ```
 
 - JAR: target/ipos-1.0.0.jar.
@@ -230,17 +231,25 @@ Các bước tự ghi hình bằng Playwright trên Windows/Linux có trong [LOC
 
 ## 8. Source structure
 
+See [Coding Standards](docs/CODING_STANDARDS.md). Maven verify also enforces the project Checkstyle rules.
+
 ```text
 .vscode/                 # Launch, tasks, extensions
 docs/                    # Local setup và demo
 scripts/                 # HTTP smoke test, browser recording
 src/main/java/com/pizzahome/ipos/
   Application.java       # Spring Boot entry point
-  Models.java            # JPA entities, enums
+  Category.java, Product.java, DiningTable.java # JPA entities
+  SaleOrder.java, OrderItem.java, Staff.java     # JPA entities
+  Stage.java, Method.java                      # Enums
   Repositories.java      # Spring Data JPA
   CatalogService.java    # Search, sort, pagination
   OrderService.java      # Transaction, order workflow
-  WebController.java     # MVC, validation, reports
+  WebController.java     # Menu, login and home
+  PosController.java     # POS, orders and payment
+  KitchenController.java, StaffController.java, ReportController.java
+  MenuService.java, StaffService.java, ReportService.java
+  ProductForm.java, WebExceptionHandler.java
   SecurityConfig.java    # Authentication / Authorization
   DemoData.java          # Dữ liệu demo
   ViewRole.java          # Role-aware views
@@ -282,6 +291,7 @@ Kết quả CI xác nhận phiên bản Seminar chạy trên môi trường GitH
 
 ## 11. Documentation
 
+- [Coding Standards](docs/CODING_STANDARDS.md)
 - [Local setup — Windows 11 & Ubuntu/Linux](docs/LOCAL_SETUP.md)
 - [Windows VS Code quick guide](docs/WINDOWS_VSCODE.md)
 - [Demo script](docs/DEMO.md)

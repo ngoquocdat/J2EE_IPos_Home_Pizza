@@ -1,52 +1,147 @@
 package com.pizzahome.ipos;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.*;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 @Service
 @Transactional
 public class OrderService {
- private final Orders orders; private final Tables tables; private final Products products; private final Items items;
- OrderService(Orders o,Tables t,Products p,Items i){orders=o;tables=t;products=p;items=i;}
- public Long open(Long tableId,String user){
-  DiningTable t=tableId==null?null:tables.lock(tableId).orElseThrow(()->new IllegalArgumentException("Table not found"));
-  if(t!=null){if(t.occupied)throw new IllegalArgumentException("Table occupied");t.occupied=true;}
-  return orders.save(new SaleOrder(t,user)).id;
- }
- private SaleOrder lock(Long id){return orders.lock(id).orElseThrow(()->new IllegalArgumentException("Order not found"));}
- private void require(SaleOrder o,Stage expected){if(o.stage!=expected)throw new IllegalArgumentException("Expected "+expected+", got "+o.stage);}
- public void add(Long id,Long productId,int qty,String note){
-  SaleOrder o=lock(id);require(o,Stage.DRAFT);
-  if(qty<1||qty>99||note!=null&&note.length()>250)throw new IllegalArgumentException("Invalid quantity or note");
-  Product p=products.findById(productId).orElseThrow(()->new IllegalArgumentException("Product not found"));
-  if(!p.active)throw new IllegalArgumentException("Product unavailable");
-  items.save(new OrderItem(o,p,qty,note));
- }
- public void changeQuantity(Long id,Long itemId,int qty){
-  SaleOrder o=lock(id);require(o,Stage.DRAFT);
-  OrderItem i=items.findById(itemId).orElseThrow(()->new IllegalArgumentException("Item not found"));
-  if(!i.order.id.equals(id)||qty<0||qty>99)throw new IllegalArgumentException("Invalid item or quantity");
-  if(qty==0)items.delete(i);else i.quantity=qty;
- }
- public void advance(Long id,Stage next){
-  SaleOrder o=lock(id);
-  Stage expected=switch(next){case CONFIRMED->Stage.DRAFT;case PREPARING->Stage.CONFIRMED;case READY->Stage.PREPARING;case SERVED->Stage.READY;default->throw new IllegalArgumentException("Invalid transition");};
-  require(o,expected);
-  if(next==Stage.CONFIRMED&&items.findByOrderIdOrderByIdAsc(id).isEmpty())throw new IllegalArgumentException("Empty order");
-  o.stage=next;
- }
- public void pay(Long id,Method method){
-  SaleOrder o=lock(id);require(o,Stage.SERVED);
-  if(method==null)throw new IllegalArgumentException("Payment method required");
-  BigDecimal total=total(id);
-  if(total.signum()<=0)throw new IllegalArgumentException("Invalid total");
-  o.paidAmount=total;o.paymentMethod=method;o.paidAt=LocalDateTime.now();o.stage=Stage.COMPLETED;release(o);
- }
- public void cancel(Long id){
-  SaleOrder o=lock(id);if(o.stage!=Stage.DRAFT&&o.stage!=Stage.CONFIRMED)throw new IllegalArgumentException("Cannot cancel after preparation");
-  o.stage=Stage.CANCELLED;release(o);
- }
- private void release(SaleOrder o){if(o.diningTable!=null)tables.lock(o.diningTable.id).orElseThrow().occupied=false;}
- @Transactional(readOnly=true) public BigDecimal total(Long id){return items.findByOrderIdOrderByIdAsc(id).stream().map(OrderItem::getSubtotal).reduce(BigDecimal.ZERO,BigDecimal::add);}
+
+    private static final int MAX_QUANTITY = 99;
+    private static final int MAX_NOTE_LENGTH = 250;
+
+    private final Orders orders;
+    private final Tables tables;
+    private final Products products;
+    private final Items items;
+
+    OrderService(Orders orders, Tables tables, Products products, Items items) {
+        this.orders = orders;
+        this.tables = tables;
+        this.products = products;
+        this.items = items;
+    }
+
+    public Long open(Long tableId, String username) {
+        DiningTable table = null;
+        if (tableId != null) {
+            table = tables.lock(tableId)
+                    .orElseThrow(() -> new IllegalArgumentException("Table not found"));
+            if (table.occupied) {
+                throw new IllegalArgumentException("Table occupied");
+            }
+            table.occupied = true;
+        }
+
+        return orders.save(new SaleOrder(table, username)).id;
+    }
+
+    public void add(Long orderId, Long productId, int quantity, String note) {
+        SaleOrder order = findLockedOrder(orderId);
+        requireStage(order, Stage.DRAFT);
+
+        if (quantity < 1 || quantity > MAX_QUANTITY
+                || (note != null && note.length() > MAX_NOTE_LENGTH)) {
+            throw new IllegalArgumentException("Invalid quantity or note");
+        }
+
+        Product product = products.findById(productId)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+        if (!product.active) {
+            throw new IllegalArgumentException("Product unavailable");
+        }
+
+        items.save(new OrderItem(order, product, quantity, note));
+    }
+
+    public void changeQuantity(Long orderId, Long itemId, int quantity) {
+        SaleOrder order = findLockedOrder(orderId);
+        requireStage(order, Stage.DRAFT);
+
+        OrderItem item = items.findById(itemId)
+                .orElseThrow(() -> new IllegalArgumentException("Item not found"));
+        if (!item.order.id.equals(orderId) || quantity < 0 || quantity > MAX_QUANTITY) {
+            throw new IllegalArgumentException("Invalid item or quantity");
+        }
+
+        if (quantity == 0) {
+            items.delete(item);
+        } else {
+            item.quantity = quantity;
+        }
+    }
+
+    public void advance(Long orderId, Stage next) {
+        SaleOrder order = findLockedOrder(orderId);
+        Stage expected = switch (next) {
+            case CONFIRMED -> Stage.DRAFT;
+            case PREPARING -> Stage.CONFIRMED;
+            case READY -> Stage.PREPARING;
+            case SERVED -> Stage.READY;
+            default -> throw new IllegalArgumentException("Invalid transition");
+        };
+
+        requireStage(order, expected);
+        if (next == Stage.CONFIRMED && items.findByOrderIdOrderByIdAsc(orderId).isEmpty()) {
+            throw new IllegalArgumentException("Empty order");
+        }
+        order.stage = next;
+    }
+
+    public void pay(Long orderId, Method method) {
+        SaleOrder order = findLockedOrder(orderId);
+        requireStage(order, Stage.SERVED);
+        if (method == null) {
+            throw new IllegalArgumentException("Payment method required");
+        }
+
+        BigDecimal amount = total(orderId);
+        if (amount.signum() <= 0) {
+            throw new IllegalArgumentException("Invalid total");
+        }
+
+        order.paidAmount = amount;
+        order.paymentMethod = method;
+        order.paidAt = LocalDateTime.now();
+        order.stage = Stage.COMPLETED;
+        releaseTable(order);
+    }
+
+    public void cancel(Long orderId) {
+        SaleOrder order = findLockedOrder(orderId);
+        if (order.stage != Stage.DRAFT && order.stage != Stage.CONFIRMED) {
+            throw new IllegalArgumentException("Cannot cancel after preparation");
+        }
+
+        order.stage = Stage.CANCELLED;
+        releaseTable(order);
+    }
+
+    @Transactional(readOnly = true)
+    public BigDecimal total(Long orderId) {
+        return items.findByOrderIdOrderByIdAsc(orderId).stream()
+                .map(OrderItem::getSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private SaleOrder findLockedOrder(Long orderId) {
+        return orders.lock(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Order not found"));
+    }
+
+    private void requireStage(SaleOrder order, Stage expected) {
+        if (order.stage != expected) {
+            throw new IllegalArgumentException("Expected " + expected + ", got " + order.stage);
+        }
+    }
+
+    private void releaseTable(SaleOrder order) {
+        if (order.diningTable != null) {
+            DiningTable table = tables.lock(order.diningTable.id).orElseThrow();
+            table.occupied = false;
+        }
+    }
 }

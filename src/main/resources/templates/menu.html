@@ -1,17 +1,107 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menu management | Pizza Home</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
-<body><header th:replace="~{fragments :: nav}"></header><main>
-<h1>Menu management</h1><p>Search · Filter · Sort · Database pagination</p>
-<section class="panel"><form th:action="@{/menu}" method="get" id="catalog-filter">
-<label>Keyword <input name="q" th:value="${q}" maxlength="120" placeholder="e.g. L"></label>
-<label>Category <select name="categoryId"><option value="">All categories</option><option th:each="c:${categories}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id==categoryId}"></option></select></label>
-<label>Sort <select name="sort"><option value="name" th:selected="${sort=='name'}">Name A-Z</option><option value="priceAsc" th:selected="${sort=='priceAsc'}">Price low to high</option><option value="priceDesc" th:selected="${sort=='priceDesc'}">Price high to low</option></select></label>
-<label>Page size <input type="number" name="size" min="1" max="50" th:value="${size}" required style="width:75px"></label>
-<input type="hidden" name="page" value="0"><button>Search / sort</button><a th:href="@{/menu}">Reset</a></form>
-<p id="page-summary" th:text="|Total: ${products.totalElements} products · Page ${products.number+1}/${products.totalPages==0?1:products.totalPages} · Showing ${products.numberOfElements} items|"></p>
-<p th:if="${products.empty}">No matching products. Change the filters.</p>
-<table id="catalog-results" th:unless="${products.empty}"><thead><tr><th>Name</th><th>Category</th><th>Price (VND)</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-<tr th:each="p:${products.content}" th:attr="data-price=${p.price},data-name=${p.name}"><td th:text="${p.name}"></td><td th:text="${p.category.name}"></td><td th:text="${#numbers.formatInteger(p.price,1,'COMMA')}"></td><td th:text="${p.active?'Active':'Inactive'}"></td><td><details><summary>Edit</summary><form th:action="@{/menu/product}" method="post"><input type="hidden" name="id" th:value="${p.id}"><input name="name" th:value="${p.name}" required><select name="categoryId"><option th:each="c:${categories}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id==p.category.id}"></option></select><input name="price" type="number" min="1" th:value="${p.price}" required><button>Save</button></form></details><form th:action="@{/menu/{id}/toggle(id=${p.id})}" method="post"><button th:text="${p.active?'Deactivate':'Activate'}"></button></form></td></tr>
-</tbody></table><nav style="display:flex;gap:16px;margin-top:16px"><a id="previous" th:if="${products.hasPrevious()}" th:href="@{/menu(q=${q},categoryId=${categoryId},sort=${sort},size=${size},page=${products.number-1})}">Previous</a><a id="next" th:if="${products.hasNext()}" th:href="@{/menu(q=${q},categoryId=${categoryId},sort=${sort},size=${size},page=${products.number+1})}">Next</a></nav></section>
-<article><details><summary>Add category or product</summary><h2>Add category</h2><form th:action="@{/menu/category}" method="post"><input name="name" required maxlength="80"><button>Create</button></form><h2>Add product</h2><form th:action="@{/menu/product}" method="post"><input name="name" required maxlength="120" placeholder="Product"><select name="categoryId"><option th:each="c:${categories}" th:value="${c.id}" th:text="${c.name}"></option></select><input name="price" type="number" min="1" step="1" required placeholder="VND"><button>Add</button></form></details></article>
-</main></body></html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Menu management | Pizza Home</title>
+        <link rel="stylesheet" th:href="@{/css/app.css}">
+    </head>
+    <body>
+        <header th:replace="~{fragments :: nav}"></header>
+        <main>
+            <h1>Menu management</h1>
+            <p>Search · Filter · Sort · Database pagination</p>
+            <section class="panel">
+                <form th:action="@{/menu}" method="get" id="catalog-filter">
+                    <label>
+                        Keyword
+                        <input name="q" th:value="${q}" maxlength="120" placeholder="e.g. L">
+                    </label>
+                    <label>
+                        Category
+                        <select name="categoryId">
+                            <option value="">All categories</option>
+                            <option th:each="c:${categories}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id==categoryId}"></option>
+                        </select>
+                    </label>
+                    <label>
+                        Sort
+                        <select name="sort">
+                            <option value="name" th:selected="${sort=='name'}">Name A-Z</option>
+                            <option value="priceAsc" th:selected="${sort=='priceAsc'}">Price low to high</option>
+                            <option value="priceDesc" th:selected="${sort=='priceDesc'}">Price high to low</option>
+                        </select>
+                    </label>
+                    <label>
+                        Page size
+                        <input type="number" name="size" min="1" max="50" th:value="${size}" required style="width:75px">
+                    </label>
+                    <input type="hidden" name="page" value="0">
+                    <button>Search / sort</button>
+                    <a th:href="@{/menu}">Reset</a>
+                </form>
+                <p id="page-summary" th:text="|Total: ${products.totalElements} products · Page ${products.number+1}/${products.totalPages==0?1:products.totalPages} · Showing ${products.numberOfElements} items|"></p>
+                <p th:if="${products.empty}">No matching products. Change the filters.</p>
+                <table id="catalog-results" th:unless="${products.empty}">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Price (VND)</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="p:${products.content}" th:attr="data-price=${p.price},data-name=${p.name}">
+                            <td th:text="${p.name}"></td>
+                            <td th:text="${p.category.name}"></td>
+                            <td th:text="${#numbers.formatInteger(p.price,1,'COMMA')}"></td>
+                            <td th:text="${p.active?'Active':'Inactive'}"></td>
+                            <td>
+                                <details>
+                                    <summary>Edit</summary>
+                                    <form th:action="@{/menu/product}" method="post">
+                                        <input type="hidden" name="id" th:value="${p.id}">
+                                        <input name="name" th:value="${p.name}" required>
+                                        <select name="categoryId">
+                                            <option th:each="c:${categories}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id==p.category.id}"></option>
+                                        </select>
+                                        <input name="price" type="number" min="1" th:value="${p.price}" required>
+                                        <button>Save</button>
+                                    </form>
+                                </details>
+                                <form th:action="@{/menu/{id}/toggle(id=${p.id})}" method="post">
+                                    <button th:text="${p.active?'Deactivate':'Activate'}"></button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <nav style="display:flex;gap:16px;margin-top:16px">
+                    <a id="previous" th:if="${products.hasPrevious()}" th:href="@{/menu(q=${q},categoryId=${categoryId},sort=${sort},size=${size},page=${products.number-1})}">Previous</a>
+                    <a id="next" th:if="${products.hasNext()}" th:href="@{/menu(q=${q},categoryId=${categoryId},sort=${sort},size=${size},page=${products.number+1})}">Next</a>
+                </nav>
+            </section>
+            <article>
+                <details>
+                    <summary>Add category or product</summary>
+                    <h2>Add category</h2>
+                    <form th:action="@{/menu/category}" method="post">
+                        <input name="name" required maxlength="80">
+                        <button>Create</button>
+                    </form>
+                    <h2>Add product</h2>
+                    <form th:action="@{/menu/product}" method="post">
+                        <input name="name" required maxlength="120" placeholder="Product">
+                        <select name="categoryId">
+                            <option th:each="c:${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+                        </select>
+                        <input name="price" type="number" min="1" step="1" required placeholder="VND">
+                        <button>Add</button>
+                    </form>
+                </details>
+            </article>
+        </main>
+    </body>
+</html>

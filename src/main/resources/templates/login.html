@@ -1,1 +1,23 @@
-<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in | Pizza Home</title><link rel="stylesheet" th:href="@{/css/app.css}"></head><body><main><h1>Sign in</h1><article><p th:if="${param.error}">Invalid credentials</p><form th:action="@{/login}" method="post"><input name="username" placeholder="Username" required><input name="password" type="password" placeholder="Password" required><button>Sign in</button></form><p>Local demo accounts: admin, manager, cashier, waiter, kitchen. Password: Demo123!</p></article></main></body></html>
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Sign in | Pizza Home</title>
+        <link rel="stylesheet" th:href="@{/css/app.css}">
+    </head>
+    <body>
+        <main>
+            <h1>Sign in</h1>
+            <article>
+                <p th:if="${param.error}">Invalid credentials</p>
+                <form th:action="@{/login}" method="post">
+                    <input name="username" placeholder="Username" required>
+                    <input name="password" type="password" placeholder="Password" required>
+                    <button>Sign in</button>
+                </form>
+                <p>Local demo accounts: admin, manager, cashier, waiter, kitchen. Password: Demo123!</p>
+            </article>
+        </main>
+    </body>
+</html>
