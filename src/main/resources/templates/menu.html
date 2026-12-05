@@ -6,7 +6,7 @@
 <label>Keyword <input name="q" th:value="${q}" maxlength="120" placeholder="e.g. L"></label>
 <label>Category <select name="categoryId"><option value="">All categories</option><option th:each="c:${categories}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id==categoryId}"></option></select></label>
 <label>Sort <select name="sort"><option value="name" th:selected="${sort=='name'}">Name A-Z</option><option value="priceAsc" th:selected="${sort=='priceAsc'}">Price low to high</option><option value="priceDesc" th:selected="${sort=='priceDesc'}">Price high to low</option></select></label>
-<label>Page size <select name="size"><option th:each="n:${{5,10,20,50}}" th:value="${n}" th:text="${n}" th:selected="${n==size}"></option></select></label>
+<label>Page size <input type="number" name="size" min="1" max="50" th:value="${size}" required style="width:75px"></label>
 <input type="hidden" name="page" value="0"><button>Search / sort</button><a th:href="@{/menu}">Reset</a></form>
 <p id="page-summary" th:text="|Total: ${products.totalElements} products · Page ${products.number+1}/${products.totalPages==0?1:products.totalPages} · Showing ${products.numberOfElements} items|"></p>
 <p th:if="${products.empty}">No matching products. Change the filters.</p>
