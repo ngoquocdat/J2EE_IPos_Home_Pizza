@@ -1,0 +1,35 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Pizza Home — Local H2 (offline)",
+      "request": "launch",
+      "mainClass": "com.pizzahome.ipos.Application",
+      "cwd": "${workspaceFolder}",
+      "args": [
+        "--server.address=127.0.0.1",
+        "--server.port=8080"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "type": "java",
+      "name": "Pizza Home — Local MySQL",
+      "request": "launch",
+      "mainClass": "com.pizzahome.ipos.Application",
+      "cwd": "${workspaceFolder}",
+      "args": [
+        "--server.address=127.0.0.1",
+        "--server.port=8080",
+        "--spring.profiles.active=mysql"
+      ],
+      "env": {
+        "DB_URL": "jdbc:mysql://127.0.0.1:3307/ipos?allowPublicKeyRetrieval=true&useSSL=false",
+        "DB_USER": "ipos",
+        "DB_PASSWORD": "local-demo-only"
+      },
+      "console": "integratedTerminal"
+    }
+  ]
+}
