@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 interface Categories extends JpaRepository<Category,Long>{ Optional<Category> findByName(String name); }
 interface Products extends JpaRepository<Product,Long>{
  Page<Product> findByNameContainingIgnoreCase(String name,Pageable p);
+ Page<Product> findByNameContainingIgnoreCaseAndCategoryId(String name,Long categoryId,Pageable p);
  Page<Product> findByActiveTrueAndNameContainingIgnoreCase(String name,Pageable p);
 }
 interface Tables extends JpaRepository<DiningTable,Long>{
